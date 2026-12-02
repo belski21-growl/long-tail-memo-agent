@@ -47,7 +47,7 @@ export type TopHolders = {
 export type HolderInfo = {
   address: string;
   amount: string;
-  percentage: number;
+  percentage: number | null;  // Can be null in live data
   rank: number;
 };
 
@@ -96,8 +96,8 @@ export type ScreeningResult = {
   pool_age_hours: number;
   mint_authority_renounced: boolean;
   freeze_authority_renounced: boolean;
-  holder_concentration_pct: number;
-  top_10_holder_pct: number;
+  holder_concentration_pct: number | null;
+  top_10_holder_pct: number | null;
 };
 
 export type MemoDraft = {
@@ -114,7 +114,7 @@ export type MemoDraft = {
   pool_age_hours: number;
   mint_authority: string | null;
   freeze_authority: string | null;
-  top_10_holder_pct: number;
+  top_10_holder_pct: number | null;
   holder_count: number;
   category_peers: CategoryPeer[];
   security_flags: string[];

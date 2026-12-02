@@ -192,3 +192,24 @@ test("generateMemo llm_summary contains key metrics", async () => {
   assert.ok(summary.includes("Freeze authority"));
   assert.ok(summary.includes("tidak diketahui") || summary.includes("renounced"));
 });
+
+test("generateMemo shows tidak diketahui for unknown top-10 holder pct (LIVE DATA)", async () => {
+  // When every live top_holders percentage is null, the memo must say
+  // "tidak diketahui", never "0.0%" (verified 2 Des 2026, JOHN memo).
+  const client = createMockClient();
+  const screening = createScreeningResult(
+    "FixPool111111111111111111111111111111111111111",
+    "FixToken11111111111111111111111111111111111111"
+  );
+  screening.top_10_holder_pct = null;
+  screening.holder_concentration_pct = null;
+
+  const memo = await generateMemo(client, screening);
+
+  assert.strictEqual(memo.top_10_holder_pct, null);
+  const source = memo.data_sources.find(s => s.field === "top_10_holder_pct");
+  assert.ok(source);
+  assert.strictEqual(source.value, "tidak diketahui");
+  assert.ok(memo.llm_summary.includes("Top 10 holders: tidak diketahui"));
+  assert.ok(!memo.llm_summary.includes("Top 10 holders: 0.0%"));
+});

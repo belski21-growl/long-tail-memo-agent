@@ -162,3 +162,30 @@ test("screenPool handles missing token detail gracefully", async () => {
   assert.strictEqual(result.freeze_authority_renounced, false);
   assert.ok(result.reasons.some(r => r.includes("tidak diketahui") || r.includes("failed")));
 });
+
+test("screenPool reports top_10_holder_pct null when all percentages are null (LIVE DATA)", async () => {
+  // Live CoinGecko top_holders returns percentage: null for every holder
+  // (verified 2 Des 2026, Buffett + JOHN tokens). Concentration is unknown,
+  // never 0.0%, and the pool must not fail on it.
+  const holders = Array.from({ length: 10 }, (_, i) => ({
+    address: `Holder${i}11111111111111111111111111111111111111`,
+    amount: "1000000",
+    percentage: null,
+    rank: i + 1,
+  }));
+  const client = {
+    getTokenDetailUnified: async () => ({ mint_authority: null, freeze_authority: null }),
+    getTopHoldersUnified: async () => ({ address: "TestToken11111111111111111111111111111111111111", holders }),
+  };
+  const pool = createTestPool({
+    reserve_usd: 50000,
+    base_token: { ...createTestPool().base_token, address: "FixToken11111111111111111111111111111111111111" },
+  });
+
+  const result = await screenPool(client, pool, DEFAULT_SCREENING_CONFIG);
+
+  assert.strictEqual(result.top_10_holder_pct, null);
+  assert.strictEqual(result.holder_concentration_pct, null);
+  assert.strictEqual(result.passed, true);
+  assert.ok(result.reasons.some(r => r.includes("tidak diketahui")));
+});

@@ -108,7 +108,7 @@ export async function screenPool(
   }
 
   // 4. Check holder concentration
-  let top10HolderPct = 0;
+  let top10HolderPct: number | null = null;
   let holderCount = 0;
   
   try {
@@ -116,11 +116,22 @@ export async function screenPool(
     if (holders && holders.holders.length > 0) {
       holderCount = holders.holders.length;
       const top10 = holders.holders.slice(0, 10);
-      top10HolderPct = top10.reduce((sum, h) => sum + h.percentage, 0);
       
-      if (top10HolderPct > config.maxTop10HolderPct) {
-        passed = false;
-        reasons.push(`Top 10 holders own ${top10HolderPct.toFixed(1)}% (max ${config.maxTop10HolderPct}%)`);
+      // Sum only non-null percentages (LIVE DATA: percentage can be null)
+      const nonNullPercentages = top10
+        .map(h => h.percentage)
+        .filter((p): p is number => p !== null);
+      
+      if (nonNullPercentages.length > 0) {
+        top10HolderPct = nonNullPercentages.reduce((sum, p) => sum + p, 0);
+        
+        if (top10HolderPct !== null && top10HolderPct > config.maxTop10HolderPct) {
+          passed = false;
+          reasons.push(`Top 10 holders own ${top10HolderPct.toFixed(1)}% (max ${config.maxTop10HolderPct}%)`);
+        }
+      } else {
+        // All percentages are null - concentration unknown, don't fail pool
+        reasons.push("Holder percentage data not available - concentration tidak diketahui");
       }
     } else {
       reasons.push("Holder data not available - concentration tidak diketahui");

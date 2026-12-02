@@ -61,7 +61,7 @@ function formatMemoForPublish(memo: MemoDraft): string {
   text += `💰 Price: ${price} | 24h: ${change}\n`;
   text += `💧 Liquidity: ${liquidity}\n`;
   text += `🔒 Mint: ${memo.mint_authority ? "Active" : "Renounced"} | Freeze: ${memo.freeze_authority ? "Active" : "Renounced"}\n`;
-  text += `👥 Top 10 Holders: ${memo.top_10_holder_pct.toFixed(1)}%\n`;
+  text += `👥 Top 10 Holders: ${memo.top_10_holder_pct !== null ? memo.top_10_holder_pct.toFixed(1) + "%" : "tidak diketahui"}\n`;
   text += `⚠️ Flags: ${memo.security_flags.join(", ")}\n\n`;
   text += `🔗 Pool: ${memo.pool_address}\n`;
   text += `📝 Data: CoinGecko API\n`;

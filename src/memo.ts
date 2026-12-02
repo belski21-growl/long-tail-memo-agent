@@ -44,7 +44,7 @@ async function buildContext(
     await Promise.all([
       client.getTokenDetailUnified(tokenAddress),
       client.getTopHoldersUnified(tokenAddress),
-      client.getOHLCVUnified(pool.address, "1h"),
+      client.getOHLCVUnified(pool.address, "day"),
       client.getTradesUnified(pool.address),
       client.getTokenPriceUnified(tokenAddress),
       client.getCategoriesUnified(),
@@ -72,7 +72,7 @@ async function buildContext(
         market_cap_usd: g.market_cap ?? null,
         volume_24h_usd: g.volume_24h ?? null,
         liquidity_usd: null,
-        source: "CoinGecko /coins/top_gainers_losers (fixture)",
+        source: "CoinGecko /coins/top_gainers_losers",
       });
     }
   }
@@ -85,7 +85,7 @@ async function buildContext(
         market_cap_usd: l.market_cap ?? null,
         volume_24h_usd: l.volume_24h ?? null,
         liquidity_usd: null,
-        source: "CoinGecko /coins/top_gainers_losers (fixture)",
+        source: "CoinGecko /coins/top_gainers_losers",
       });
     }
   }
@@ -111,7 +111,7 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
   sources.push({
     field: "pool_address",
     value: pool.address,
-    source: "CoinGecko /onchain/networks/solana/new_pools (fixture)",
+    source: "CoinGecko /onchain/networks/solana/new_pools",
     endpoint: "/onchain/networks/solana/new_pools",
     timestamp: now,
   });
@@ -119,7 +119,7 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
   sources.push({
     field: "token_address",
     value: pool.base_token.address,
-    source: "CoinGecko /onchain/networks/solana/new_pools (fixture)",
+    source: "CoinGecko /onchain/networks/solana/new_pools",
     endpoint: "/onchain/networks/solana/new_pools",
     timestamp: now,
   });
@@ -127,7 +127,7 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
   sources.push({
     field: "liquidity_usd",
     value: pool.reserve_usd ?? "tidak diketahui",
-    source: "CoinGecko /onchain/networks/solana/new_pools (fixture)",
+    source: "CoinGecko /onchain/networks/solana/new_pools",
     endpoint: "/onchain/networks/solana/new_pools",
     timestamp: now,
   });
@@ -135,7 +135,7 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
   sources.push({
     field: "volume_24h_usd",
     value: pool.volume_usd_h24 ?? "tidak diketahui",
-    source: "CoinGecko /onchain/networks/solana/new_pools (fixture)",
+    source: "CoinGecko /onchain/networks/solana/new_pools",
     endpoint: "/onchain/networks/solana/new_pools",
     timestamp: now,
   });
@@ -152,7 +152,7 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
     sources.push({
       field: "mint_authority",
       value: ctx.tokenDetail.mint_authority ?? "renounced",
-      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info (fixture)",
+      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info",
       endpoint: `/onchain/networks/solana/tokens/${pool.base_token.address}/info`,
       timestamp: now,
     });
@@ -160,7 +160,7 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
     sources.push({
       field: "freeze_authority",
       value: ctx.tokenDetail.freeze_authority ?? "renounced",
-      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info (fixture)",
+      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info",
       endpoint: `/onchain/networks/solana/tokens/${pool.base_token.address}/info`,
       timestamp: now,
     });
@@ -168,7 +168,15 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
     sources.push({
       field: "total_supply",
       value: ctx.tokenDetail.total_supply ?? "tidak diketahui",
-      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info (fixture)",
+      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info",
+      endpoint: `/onchain/networks/solana/tokens/${pool.base_token.address}/info`,
+      timestamp: now,
+    });
+
+    sources.push({
+      field: "circulating_supply",
+      value: ctx.tokenDetail.circulating_supply ?? "tidak diketahui",
+      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info",
       endpoint: `/onchain/networks/solana/tokens/${pool.base_token.address}/info`,
       timestamp: now,
     });
@@ -176,7 +184,7 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
     sources.push({
       field: "mint_authority",
       value: "tidak diketahui",
-      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info (fixture)",
+      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info",
       endpoint: `/onchain/networks/solana/tokens/${pool.base_token.address}/info`,
       timestamp: now,
     });
@@ -184,7 +192,7 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
     sources.push({
       field: "freeze_authority",
       value: "tidak diketahui",
-      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info (fixture)",
+      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info",
       endpoint: `/onchain/networks/solana/tokens/${pool.base_token.address}/info`,
       timestamp: now,
     });
@@ -192,7 +200,7 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
     sources.push({
       field: "total_supply",
       value: "tidak diketahui",
-      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info (fixture)",
+      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info",
       endpoint: `/onchain/networks/solana/tokens/${pool.base_token.address}/info`,
       timestamp: now,
     });
@@ -201,8 +209,8 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
   if (ctx.topHolders) {
     sources.push({
       field: "top_10_holder_pct",
-      value: ctx.screening.top_10_holder_pct.toFixed(1) + "%",
-      source: "CoinGecko /onchain/networks/solana/tokens/{address}/top_holders (fixture)",
+      value: ctx.screening.top_10_holder_pct !== null ? ctx.screening.top_10_holder_pct.toFixed(1) + "%" : "tidak diketahui",
+      source: "CoinGecko /onchain/networks/solana/tokens/{address}/top_holders",
       endpoint: `/onchain/networks/solana/tokens/${pool.base_token.address}/top_holders`,
       timestamp: now,
     });
@@ -210,7 +218,7 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
     sources.push({
       field: "holder_count",
       value: ctx.topHolders.holders.length,
-      source: "CoinGecko /onchain/networks/solana/tokens/{address}/top_holders (fixture)",
+      source: "CoinGecko /onchain/networks/solana/tokens/{address}/top_holders",
       endpoint: `/onchain/networks/solana/tokens/${pool.base_token.address}/top_holders`,
       timestamp: now,
     });
@@ -218,7 +226,7 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
     sources.push({
       field: "top_10_holder_pct",
       value: "tidak diketahui",
-      source: "CoinGecko /onchain/networks/solana/tokens/{address}/top_holders (fixture)",
+      source: "CoinGecko /onchain/networks/solana/tokens/{address}/top_holders",
       endpoint: `/onchain/networks/solana/tokens/${pool.base_token.address}/top_holders`,
       timestamp: now,
     });
@@ -227,7 +235,7 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
   sources.push({
     field: "price_usd",
     value: ctx.tokenPrice ?? "tidak diketahui",
-    source: "CoinGecko /onchain/simple/networks/solana/token_price (fixture)",
+    source: "CoinGecko /onchain/simple/networks/solana/token_price",
     endpoint: `/onchain/simple/networks/solana/token_price/${pool.base_token.address}`,
     timestamp: now,
   });
@@ -236,7 +244,7 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
     field: "price_change_24h",
     value: ctx.priceChange24h !== null ? ctx.priceChange24h.toFixed(1) + "%" : "tidak diketahui",
     source: "Calculated from OHLCV",
-    endpoint: `/onchain/networks/solana/pools/${pool.address}/ohlcv/1h`,
+    endpoint: `/onchain/networks/solana/pools/${pool.address}/ohlcv/day`,
     timestamp: now,
   });
 
@@ -274,7 +282,7 @@ function buildSecurityFlags(ctx: MemoContext): string[] {
     }
   }
 
-  if (ctx.screening.top_10_holder_pct > 50) {
+  if (ctx.screening.top_10_holder_pct !== null && ctx.screening.top_10_holder_pct > 50) {
     flags.push(`High holder concentration: top 10 hold ${ctx.screening.top_10_holder_pct.toFixed(1)}%`);
   }
 

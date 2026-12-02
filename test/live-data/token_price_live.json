@@ -1,0 +1,11 @@
+{
+  "data": {
+    "id": "962d8ff7-5605-4763-878f-dd461ac507e0",
+    "type": "simple_token_price",
+    "attributes": {
+      "token_prices": {
+        "5yyTLjdhQmZgA74G2iHnesFa7ZCWBz2bZgREk55J95hc": "0.00000184390293659750197204565036855357001815544672233233085579616729"
+      }
+    }
+  }
+}

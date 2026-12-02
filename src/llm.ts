@@ -137,13 +137,13 @@ export async function callRealLLM(ctx: MemoContext): Promise<string> {
     prompt += `FREEZE AUTHORITY: tidak diketahui\n`;
   }
   
-  prompt += `TOP 10 HOLDER: ${screening.top_10_holder_pct.toFixed(1)}%\n`;
+  prompt += `TOP 10 HOLDER: ${screening.top_10_holder_pct !== null ? screening.top_10_holder_pct.toFixed(1) + "%" : "tidak diketahui"}\n`;
   
   if (ctx.topHolders) {
     prompt += `JUMLAH HOLDER: ${ctx.topHolders.holders.length}\n`;
     const topHolder = ctx.topHolders.holders[0];
     if (topHolder) {
-      prompt += `HOLDER TERBESAR: ${topHolder.percentage.toFixed(1)}% (${topHolder.address.slice(0, 8)}...)\n`;
+      prompt += `HOLDER TERBESAR: ${topHolder.percentage !== null ? topHolder.percentage.toFixed(1) + "%" : "tidak diketahui"} (${topHolder.address.slice(0, 8)}...)\n`;
     }
   } else {
     prompt += `JUMLAH HOLDER: tidak diketahui\n`;
@@ -226,14 +226,14 @@ async function callStubLLM(ctx: MemoContext): Promise<string> {
   } else {
     summary += `Mint authority: tidak diketahui. Freeze authority: tidak diketahui. `;
   }
-  summary += `Top 10 holders: ${screening.top_10_holder_pct.toFixed(1)}% of supply.\n\n`;
+  summary += `Top 10 holders: ${screening.top_10_holder_pct !== null ? screening.top_10_holder_pct.toFixed(1) + "%" : "tidak diketahui"} of supply.\n\n`;
 
   summary += `HOLDER DISTRIBUTION\n`;
   if (ctx.topHolders) {
     summary += `${ctx.topHolders.holders.length} holders tracked. `;
     const topHolder = ctx.topHolders.holders[0];
     if (topHolder) {
-      summary += `Largest holder: ${topHolder.percentage.toFixed(1)}% (${topHolder.address.slice(0, 8)}...). `;
+      summary += `Largest holder: ${topHolder.percentage !== null ? topHolder.percentage.toFixed(1) + "%" : "tidak diketahui"} (${topHolder.address.slice(0, 8)}...). `;
     }
   } else {
     summary += `Holder data: tidak diketahui. `;

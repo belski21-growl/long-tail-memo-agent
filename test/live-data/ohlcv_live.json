@@ -1,0 +1,32 @@
+{
+  "data": {
+    "id": "c392c92d-89ed-4cc4-8130-e73ef5a8c0da",
+    "type": "ohlcv_request_response",
+    "attributes": {
+      "ohlcv_list": [
+        [
+          1796169600,
+          0.000015166123008588477,
+          0.00011245442455583122,
+          1.1470121186220046e-7,
+          0.0000018439029365975016,
+          7699.502690267916
+        ]
+      ]
+    }
+  },
+  "meta": {
+    "base": {
+      "name": "Warren Buffett",
+      "symbol": "Buffett",
+      "coingecko_coin_id": null,
+      "address": "5yyTLjdhQmZgA74G2iHnesFa7ZCWBz2bZgREk55J95hc"
+    },
+    "quote": {
+      "name": "Wrapped SOL",
+      "symbol": "SOL",
+      "coingecko_coin_id": "wrapped-solana",
+      "address": "So11111111111111111111111111111111111111112"
+    }
+  }
+}

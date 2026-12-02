@@ -137,20 +137,20 @@ node --experimental-strip-types src/index.ts
 - **New pools endpoint** (`/onchain/networks/solana/new_pools`): JSON:API response successfully mapped to internal `CoinGeckoPool` type using `mapLivePoolToInternal()`. Verified with real snapshot of 20 pools from 2026-12-02 (pump-fun, pumpswap DEXes). Incomplete pools are marked FAIL with clear reasons, no crash.
 - **Mode label**: Live mode correctly prints "Live (CoinGecko API + real LLM)" or "Live (CoinGecko API + stub LLM)" instead of "Fase 1 (fixtures + stub LLM)".
 - **Validation**: Live mode validation accepts stub LLM (warns only) so live CoinGecko can be tested without LLM key.
-- **Tests**: Live mapping tests (`test/live-mapping.test.ts`) use the real 20-pool snapshot labeled as LIVE DATA, not a fixture. All 6 test files pass (53 individual tests, verified 2 Des).
+- **Tests**: Live mapping tests (`test/live-mapping.test.ts`) use the real 20-pool snapshot labeled as LIVE DATA, not a fixture. All 7 test files pass (70 individual tests).
 
 ### Live endpoint mapping status
 
 | Endpoint | Fixture shape | Live shape | Mapping status |
 |----------|---------------|------------|----------------|
-| `/new_pools` | Flat `base_token` object | JSON:API with `relationships.base_token.data.id` + `attributes` | Mapped in `mapLivePoolToInternal()` |
-| `/tokens/{address}/info` | Flat `data` object | JSON:API `data.attributes` (mint_authority and freeze_authority present) | NOT mapped yet, mapping pending |
-| `/tokens/{address}/top_holders` | Flat `data.holders` | JSON:API `data.attributes.holders` | NOT mapped yet, mapping pending |
-| `/pools/{address}/ohlcv/{timeframe}` | Flat `data[]` | JSON:API `data.attributes.ohlcv_list`, timeframe `day` (code default `1h` errors) | NOT mapped yet, mapping pending |
-| `/pools/{address}/trades` | Flat `data.trades` | JSON:API resource array in `data` | NOT mapped yet, mapping pending |
-| `/simple/token_price` | Flat object | JSON:API `data.attributes.token_prices` | NOT mapped yet, mapping pending |
-| `/coins/categories` | Flat `data[]` | Not yet verified live | Not yet verified live |
-| `/coins/top_gainers_losers` | Flat `data.gainers/losers` | Not yet verified live | Not yet verified live |
+| `/new_pools` | Flat `base_token` object | JSON:API with `relationships.base_token.data.id` + `attributes` | Mapped (live verified 2 Des 2026) |
+| `/tokens/{address}/info` | Flat `data` object | JSON:API `data.attributes` (mint_authority, freeze_authority as "no" or address, websites[], twitter_handle, telegram_handle, discord_url) | Mapped (live verified 2 Des 2026) |
+| `/tokens/{address}/top_holders` | Flat `data.holders[]` | JSON:API `data.attributes.holders[]` (percentage can be null) | Mapped (live verified 2 Des 2026) |
+| `/pools/{address}/ohlcv/{timeframe}` | Flat `data[]` of candles | JSON:API `data.attributes.ohlcv_list` (timeframe day works, 1h errors) | Mapped (live verified 2 Des 2026) |
+| `/pools/{address}/trades` | Flat `data.trades[]` | JSON:API resource array in `data[]` with attributes | Mapped (live verified 2 Des 2026) |
+| `/simple/token_price` | Flat object | JSON:API `data.attributes.token_prices` (string prices) | Mapped (live verified 2 Des 2026) |
+| `/coins/categories` | Flat `data[]` | JSON:API array of category objects | Mapped (live verified 2 Des 2026) |
+| `/coins/top_gainers_losers` | Flat `data.gainers/losers` | JSON:API `top_gainers[]`/`top_losers[]` with usd, usd_24h_vol, usd_24h_change (requires vs_currency=usd) | Mapped (live verified 2 Des 2026) |
 
 Live run 2 Des (exit 0, 20 pools, 0 memos) proved the gap: every pool fails screening with "Mint authority not renounced" and "Holder data fetch failed" because the token_info and top_holders responses are read at the wrong level. The data exists in `attributes`, only the mapping is missing.
 
@@ -230,6 +230,7 @@ node --test test/memo.test.ts
 node --test test/coingecko.test.ts
 node --test test/integration.test.ts
 node --test test/live-mapping.test.ts
+node --test test/live-endpoints.test.ts
 ```
 
 ## Fixtures

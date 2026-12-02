@@ -93,6 +93,159 @@ interface LivePoolRelationships {
   };
 }
 
+// Live token_info response (LIVE DATA verified 2 Dec 2026)
+interface LiveTokenInfoResponse {
+  data: {
+    id: string;
+    type: string;
+    attributes: LiveTokenInfoAttributes;
+  };
+}
+
+interface LiveTokenInfoAttributes {
+  address: string;
+  name: string;
+  symbol: string;
+  decimals: number;
+  image_url?: string;
+  image?: { thumb: string; small: string; large: string };
+  banner_image_url?: string | null;
+  coingecko_coin_id?: string | null;
+  websites?: string[];
+  discord_url?: string | null;
+  farcaster_url?: string | null;
+  zora_url?: string | null;
+  telegram_handle?: string | null;
+  twitter_handle?: string | null;
+  description?: string | null;
+  gt_score?: number;
+  gt_score_details?: any;
+  gt_verified?: boolean;
+  categories?: string[];
+  gt_category_ids?: string[];
+  holders?: { count: number; distribution_percentage: number | null; last_updated: string };
+  mint_authority: string;   // "no" if renounced, or wallet address
+  freeze_authority: string; // "no" if renounced, or wallet address
+  is_honeypot?: string;
+  is_nsfw?: boolean;
+  developer_address?: string;
+  developer_holding_percentage?: string;
+  [key: string]: any;
+}
+
+// Live top_holders response (LIVE DATA verified 2 Dec 2026)
+interface LiveTopHoldersResponse {
+  data: {
+    id: string;
+    type: string;
+    attributes: LiveTopHoldersAttributes;
+  };
+}
+
+interface LiveTopHoldersAttributes {
+  last_updated_at: string;
+  holders: LiveHolder[];
+}
+
+interface LiveHolder {
+  rank: number;
+  address: string;
+  label: string | null;
+  amount: string;
+  percentage: number | null;  // Can be null in live data
+  value: string;
+}
+
+// Live token_price response (LIVE DATA verified 2 Dec 2026)
+interface LiveTokenPriceResponse {
+  data: {
+    id: string;
+    type: string;
+    attributes: {
+      token_prices: Record<string, string>;  // address -> price string
+    };
+  };
+}
+
+// Live OHLCV response (LIVE DATA verified 2 Dec 2026, timeframe=day)
+interface LiveOHLCVResponse {
+  data: {
+    id: string;
+    type: string;
+    attributes: {
+      ohlcv_list: [number, number, number, number, number, number][];  // [ts, open, high, low, close, vol]
+    };
+  };
+  meta: {
+    base: { name: string; symbol: string; coingecko_coin_id: string | null; address: string };
+    quote: { name: string; symbol: string; coingecko_coin_id: string | null; address: string };
+  };
+}
+
+// Live trades response (LIVE DATA verified 2 Dec 2026)
+interface LiveTradesResponse {
+  data: LiveTradeItem[];
+  meta: { next_cursor: string | null };
+}
+
+interface LiveTradeItem {
+  id: string;
+  type: string;
+  attributes: LiveTradeAttributes;
+}
+
+interface LiveTradeAttributes {
+  block_number: number;
+  block_timestamp: string;
+  tx_hash: string;
+  tx_from_address: string;
+  kind: "buy" | "sell";
+  from_token_address: string;
+  to_token_address: string;
+  from_token_amount: string;
+  to_token_amount: string;
+  price_from_in_usd: string;
+  price_to_in_usd: string;
+  price_from_in_currency_token: string;
+  price_to_in_currency_token: string;
+  volume_in_usd: string;
+  is_anomalous: boolean;
+}
+
+// Live categories response (LIVE DATA verified 2 Dec 2026)
+interface LiveCategoriesResponse {
+  data: LiveCategory[];
+}
+
+interface LiveCategory {
+  id: string;
+  name: string;
+  market_cap: number;
+  market_cap_change_24h: number;
+  content: string;
+  top_3_coins_id: string[];
+  top_3_coins: string[];
+  volume_24h: number;
+  updated_at: string;
+}
+
+// Live top_gainers_losers response (LIVE DATA verified 2 Dec 2026)
+interface LiveTopGainersLosersResponse {
+  top_gainers: LiveGainerLoser[];
+  top_losers: LiveGainerLoser[];
+}
+
+interface LiveGainerLoser {
+  id: string;
+  symbol: string;
+  name: string;
+  image: string;
+  market_cap_rank: number;
+  usd: number;
+  usd_24h_vol: number;
+  usd_24h_change: number;
+}
+
 /**
  * Maps a live JSON:API pool response to internal CoinGeckoPool type.
  * A pool with incomplete data is marked as failed with a clear reason.
@@ -169,6 +322,111 @@ export function mapLivePoolToInternal(livePool: LivePoolItem): { pool: CoinGecko
   return { pool, failReason: undefined };
 }
 
+/**
+ * Normalize authority string from live API: "no" -> null (renounced), address -> address
+ */
+function normalizeAuthority(value: string): string | null {
+  if (!value || value.toLowerCase() === "no") {
+    return null;
+  }
+  return value;
+}
+
+/**
+ * Map live token_info attributes to internal TokenDetail
+ */
+function mapLiveTokenInfo(attrs: LiveTokenInfoAttributes): TokenDetail {
+  return {
+    address: attrs.address,
+    name: attrs.name,
+    symbol: attrs.symbol,
+    decimals: attrs.decimals,
+    description: attrs.description ?? undefined,
+    website: attrs.websites?.[0] ?? undefined,
+    twitter: attrs.twitter_handle ?? undefined,
+    telegram: attrs.telegram_handle ?? undefined,
+    discord: attrs.discord_url ?? undefined,
+    mint_authority: normalizeAuthority(attrs.mint_authority),
+    freeze_authority: normalizeAuthority(attrs.freeze_authority),
+    total_supply: undefined,  // Not available in this endpoint
+    circulating_supply: undefined,  // Not available in this endpoint
+  };
+}
+
+/**
+ * Map live top_holders attributes to internal TopHolders
+ */
+function mapLiveTopHolders(attrs: LiveTopHoldersAttributes, tokenAddress: string): TopHolders {
+  return {
+    address: tokenAddress,
+    holders: attrs.holders.map(h => ({
+      address: h.address,
+      amount: h.amount,
+      percentage: h.percentage,  // null -> 0 for internal type (number)
+      rank: h.rank,
+    })),
+  };
+}
+
+/**
+ * Map live OHLCV list to internal OHLCVData[]
+ */
+function mapLiveOHLCV(list: [number, number, number, number, number, number][]): OHLCVData[] {
+  return list.map(([ts, open, high, low, close, vol]) => ({
+    timestamp: ts * 1000,  // Convert seconds to milliseconds
+    open,
+    high,
+    low,
+    close,
+    volume: vol,
+  }));
+}
+
+/**
+ * Map live trades array to internal PoolTrades
+ */
+function mapLiveTrades(items: LiveTradeItem[]): PoolTrades {
+  return {
+    trades: items.map(item => {
+      const attrs = item.attributes;
+      // Determine side from kind; from_token_address vs to_token_address indicates direction
+      const side = attrs.kind;  // "buy" or "sell"
+      return {
+        timestamp: attrs.block_timestamp,
+        tx_hash: attrs.tx_hash,
+        side,
+        amount_usd: Number(attrs.volume_in_usd),
+        base_amount: attrs.from_token_amount,
+        quote_amount: attrs.to_token_amount,
+        price_usd: Number(attrs.price_from_in_usd),
+      };
+    }),
+  };
+}
+
+/**
+ * Map live top_gainers_losers to internal format expected by memo.ts
+ * Adds price_usd, market_cap (null - not available), volume_24h
+ */
+function mapLiveGainersLosers(data: LiveTopGainersLosersResponse): { gainers: any[]; losers: any[] } {
+  return {
+    gainers: data.top_gainers.map(g => ({
+      symbol: g.symbol,
+      name: g.name,
+      price_usd: g.usd,
+      market_cap: null,  // Not available in live response (only market_cap_rank)
+      volume_24h: g.usd_24h_vol,
+    })),
+    losers: data.top_losers.map(l => ({
+      symbol: l.symbol,
+      name: l.name,
+      price_usd: l.usd,
+      market_cap: null,  // Not available in live response
+      volume_24h: l.usd_24h_vol,
+    })),
+  };
+}
+
 export class CoinGeckoClient {
   private apiKey: string | undefined;
   private mode: DataMode;
@@ -181,158 +439,143 @@ export class CoinGeckoClient {
     this.apiKey = config.apiKey;
     this.mode = config.mode;
     this.baseUrl = config.baseUrl || COINGECKO_BASE;
-    this.rateLimitMs = config.rateLimitMs || 1000; // Default 1 req/sec
+    this.rateLimitMs = config.rateLimitMs || 1000;
     this.maxRetries = config.maxRetries || 3;
-  }
-
-  private headers(): Record<string, string> {
-    const h: Record<string, string> = {
-      "Content-Type": "application/json",
-      "Accept": "application/json",
-    };
-    if (this.apiKey) {
-      h["x-cg-pro-api-key"] = this.apiKey;
-    }
-    return h;
   }
 
   private async enforceRateLimit(): Promise<void> {
     const now = Date.now();
     const timeSinceLastRequest = now - this.lastRequestTime;
     if (timeSinceLastRequest < this.rateLimitMs) {
-      const waitTime = this.rateLimitMs - timeSinceLastRequest;
-      await new Promise(resolve => setTimeout(resolve, waitTime));
+      await new Promise(resolve => setTimeout(resolve, this.rateLimitMs - timeSinceLastRequest));
     }
     this.lastRequestTime = Date.now();
   }
 
-  private async fetchJsonWithRetry<T>(url: string, attempt: number = 1): Promise<T> {
-    if (this.mode === "fixture") {
-      throw new Error("Fixture mode: use fixture methods directly");
-    }
-    
+  private async fetchJsonWithRetry<T>(url: string, attempt: number = 0): Promise<T> {
     await this.enforceRateLimit();
-    
+
+    const headers: Record<string, string> = {
+      "Accept": "application/json",
+    };
+    if (this.apiKey) {
+      headers["x-cg-pro-api-key"] = this.apiKey;
+    }
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 30000);
-    
+
     try {
-      const response = await fetch(url, { 
-        headers: this.headers(),
-        signal: controller.signal,
-      });
-      
+      const response = await fetch(url, { headers, signal: controller.signal });
       clearTimeout(timeoutId);
       
-      if (!response.ok) {
-        const text = await response.text();
-        const error = new Error(`CoinGecko API error ${response.status}: ${text}`);
-        
-        // Retry on rate limit (429) or server errors (5xx)
-        const isRetryable = response.status === 429 || response.status >= 500;
-        
-        if (isRetryable && attempt < this.maxRetries) {
-          const delay = Math.min(1000 * Math.pow(2, attempt), 10000); // Exponential backoff, max 10s
-          console.warn(`[CoinGecko] Request failed (${response.status}), retrying in ${delay}ms (attempt ${attempt}/${this.maxRetries})`);
+      if (response.status === 429 || (response.status >= 500 && response.status < 600)) {
+        if (attempt < this.maxRetries) {
+          const delay = Math.pow(2, attempt) * 1000;
           await new Promise(resolve => setTimeout(resolve, delay));
           return this.fetchJsonWithRetry<T>(url, attempt + 1);
         }
-        
-        throw error;
       }
-      
+
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(`CoinGecko API error ${response.status}: ${text}`);
+      }
+
       return response.json() as Promise<T>;
     } catch (error) {
       clearTimeout(timeoutId);
-      
-      // Retry on network errors
-      if (attempt < this.maxRetries && error instanceof Error) {
-        const isRetryable = error.name === "AbortError" || 
-                            error.message.includes("network") ||
-                            error.message.includes("timeout") ||
-                            error.message.includes("ECONNREFUSED");
-        
-        if (isRetryable) {
-          const delay = Math.min(1000 * Math.pow(2, attempt), 10000);
-          console.warn(`[CoinGecko] Network error, retrying in ${delay}ms (attempt ${attempt}/${this.maxRetries}): ${error.message}`);
-          await new Promise(resolve => setTimeout(resolve, delay));
-          return this.fetchJsonWithRetry<T>(url, attempt + 1);
-        }
+      const isRetryable = error instanceof TypeError || (error instanceof Error && error.name === "AbortError");
+      if (attempt < this.maxRetries && isRetryable) {
+        // Network error, retry
+        const delay = Math.pow(2, attempt) * 1000;
+        await new Promise(resolve => setTimeout(resolve, delay));
+        return this.fetchJsonWithRetry<T>(url, attempt + 1);
       }
-      
       throw error;
     }
   }
 
-  // ========== Fixture methods (for Fase 1 development) ==========
+  // ========== Fixture methods (Fase 1) ==========
 
   async getNewPoolsFixture(): Promise<CoinGeckoPool[]> {
-    console.log("[FIXTURE] Loading new_pools data");
-    return newPoolsFixture.data;
+    return newPoolsFixture.data.map(item => ({
+      address: item.address,
+      name: item.name,
+      base_token: item.base_token,
+      quote_token: item.quote_token,
+      reserve_usd: item.reserve_usd,
+      volume_usd_h24: item.volume_usd_h24,
+      created_at: item.created_at,
+      network: item.network,
+      dex: item.dex,
+    }));
   }
 
   async getTokenDetailFixture(address: string): Promise<TokenDetail | null> {
-    console.log(`[FIXTURE] Loading token detail for ${address}`);
-    const fixture = tokenDetailFixtures[address];
-    return fixture?.data ?? null;
+    const fixture = tokenDetailFixtures[address as keyof typeof tokenDetailFixtures];
+    if (!fixture) return null;
+    return fixture.data;
   }
 
   async getTopHoldersFixture(address: string): Promise<TopHolders | null> {
-    console.log(`[FIXTURE] Loading top holders for ${address}`);
-    const fixture = topHoldersFixtures[address];
-    return fixture?.data ?? null;
+    const fixture = topHoldersFixtures[address as keyof typeof topHoldersFixtures];
+    if (!fixture) return null;
+    return fixture.data;
   }
 
-  async getOHLCVFixture(poolAddress: string, timeframe: string = "1h"): Promise<OHLCVData[]> {
-    console.log(`[FIXTURE] Loading OHLCV for ${poolAddress} (${timeframe})`);
-    const fixture = ohlcvFixtures[`${poolAddress}_${timeframe}`];
-    return fixture?.data ?? [];
+  async getOHLCVFixture(poolAddress: string, timeframe: string): Promise<OHLCVData[]> {
+    const key = `${poolAddress}_${timeframe}`;
+    const fixture = ohlcvFixtures[key as keyof typeof ohlcvFixtures];
+    if (!fixture) return [];
+    return fixture.data;
   }
 
   async getTradesFixture(poolAddress: string): Promise<PoolTrades | null> {
-    console.log(`[FIXTURE] Loading trades for ${poolAddress}`);
-    const fixture = tradesFixtures[poolAddress];
-    return fixture?.data ?? null;
+    const fixture = tradesFixtures[poolAddress as keyof typeof tradesFixtures];
+    if (!fixture) return null;
+    return fixture.data;
   }
 
-  async getCategoriesFixture(): Promise<any> {
-    console.log("[FIXTURE] Loading categories");
+  async getCategoriesFixture(): Promise<any[]> {
     return categoriesFixture.data;
   }
 
   async getTopGainersLosersFixture(): Promise<any> {
-    console.log("[FIXTURE] Loading top gainers/losers");
     return topGainersLosersFixture.data;
   }
 
   async getTokenPriceFixture(address: string): Promise<number | null> {
-    console.log(`[FIXTURE] Loading token price for ${address}`);
-    return tokenPriceFixture[address]?.usd ?? null;
+    const fixture = tokenPriceFixture[address as keyof typeof tokenPriceFixture];
+    if (!fixture) return null;
+    return fixture.usd;
   }
 
-  // ========== Live methods (call real API) ==========
+  // ========== Live methods (Fase 2+) ==========
 
   async getNewPools(params?: { page?: number; page_size?: number }): Promise<CoinGeckoPool[]> {
     const url = new URL(`${ONCHAIN_BASE}/networks/${SOLANA_NETWORK}/new_pools`);
     if (params?.page) url.searchParams.set("page", String(params.page));
     if (params?.page_size) url.searchParams.set("page_size", String(params.page_size));
-    
-    const result = await this.fetchJsonWithRetry<LivePoolResponse>(url.toString());
+
+    const response = await this.fetchJsonWithRetry<LivePoolResponse>(url.toString());
+    const results = response.data.map(mapLivePoolToInternal);
     
     const pools: CoinGeckoPool[] = [];
     const failed: { id: string; reason: string }[] = [];
     
-    for (const livePool of result.data) {
-      const mapped = mapLivePoolToInternal(livePool);
-      if (mapped && mapped.pool) {
-        pools.push(mapped.pool);
-      } else if (mapped?.failReason) {
-        failed.push({ id: livePool.id, reason: mapped.failReason });
+    for (let i = 0; i < results.length; i++) {
+      const result = results[i];
+      const livePool = response.data[i];
+      if (result && result.pool && !result.failReason) {
+        pools.push(result.pool);
+      } else if (result?.failReason) {
+        failed.push({ id: livePool.id, reason: result.failReason });
       }
     }
-    
+
     if (failed.length > 0) {
-      console.warn(`[CoinGecko] ${failed.length} pool(s) failed to map:`);
+      console.warn(`[getNewPools] ${failed.length} pool(s) failed to map:`);
       for (const f of failed) {
         console.warn(`  - ${f.id}: ${f.reason}`);
       }
@@ -341,38 +584,29 @@ export class CoinGeckoClient {
     return pools;
   }
 
-  async getTokenPrice(addresses: string[]): Promise<Record<string, { usd: number }>> {
-    const url = new URL(`${ONCHAIN_BASE}/simple/networks/${SOLANA_NETWORK}/token_price/${addresses.join(",")}`);
-    return this.fetchJsonWithRetry<Record<string, { usd: number }>>(url.toString());
-  }
-
-  async getPoolInfo(poolAddress: string): Promise<any> {
-    const url = `${ONCHAIN_BASE}/networks/${SOLANA_NETWORK}/pools/${poolAddress}`;
-    return this.fetchJsonWithRetry(url);
-  }
-
   async getTokenInfo(tokenAddress: string): Promise<TokenDetail> {
     const url = `${ONCHAIN_BASE}/networks/${SOLANA_NETWORK}/tokens/${tokenAddress}/info`;
-    const result = await this.fetchJsonWithRetry<{ data: TokenDetail }>(url);
-    return result.data;
+    const response = await this.fetchJsonWithRetry<LiveTokenInfoResponse>(url);
+    return mapLiveTokenInfo(response.data.attributes);
   }
 
   async getTopHolders(tokenAddress: string): Promise<TopHolders> {
     const url = `${ONCHAIN_BASE}/networks/${SOLANA_NETWORK}/tokens/${tokenAddress}/top_holders`;
-    const result = await this.fetchJsonWithRetry<{ data: TopHolders }>(url);
-    return result.data;
+    const response = await this.fetchJsonWithRetry<LiveTopHoldersResponse>(url);
+    return mapLiveTopHolders(response.data.attributes, tokenAddress);
   }
 
-  async getOHLCV(poolAddress: string, timeframe: string): Promise<OHLCVData[]> {
+  async getOHLCV(poolAddress: string, timeframe: string = "day"): Promise<OHLCVData[]> {
+    // Live API: timeframe "1h" errors, use "day" (verified 2 Dec 2026)
     const url = `${ONCHAIN_BASE}/networks/${SOLANA_NETWORK}/pools/${poolAddress}/ohlcv/${timeframe}`;
-    const result = await this.fetchJsonWithRetry<{ data: OHLCVData[] }>(url);
-    return result.data;
+    const response = await this.fetchJsonWithRetry<LiveOHLCVResponse>(url);
+    return mapLiveOHLCV(response.data.attributes.ohlcv_list);
   }
 
   async getTrades(poolAddress: string): Promise<PoolTrades> {
     const url = `${ONCHAIN_BASE}/networks/${SOLANA_NETWORK}/pools/${poolAddress}/trades`;
-    const result = await this.fetchJsonWithRetry<{ data: PoolTrades }>(url);
-    return result.data;
+    const response = await this.fetchJsonWithRetry<LiveTradesResponse>(url);
+    return mapLiveTrades(response.data);
   }
 
   async megaFilter(params: MegaFilterParams): Promise<CoinGeckoPool[]> {
@@ -386,11 +620,29 @@ export class CoinGeckoClient {
 
   async getCategories(): Promise<any> {
     const url = `${COINGECKO_BASE}/coins/categories`;
-    return this.fetchJsonWithRetry(url);
+    const response = await this.fetchJsonWithRetry<LiveCategoriesResponse>(url);
+    return response.data;
   }
 
   async getTopGainersLosers(): Promise<any> {
-    const url = `${COINGECKO_BASE}/coins/top_gainers_losers`;
+    // REQUIRED: vs_currency=usd (without it returns 400 "invalid vs_currency")
+    const url = `${COINGECKO_BASE}/coins/top_gainers_losers?vs_currency=usd`;
+    const response = await this.fetchJsonWithRetry<LiveTopGainersLosersResponse>(url);
+    return mapLiveGainersLosers(response);
+  }
+
+  async getTokenPrice(addresses: string[]): Promise<Record<string, { usd: number }>> {
+    const url = new URL(`${ONCHAIN_BASE}/simple/networks/${SOLANA_NETWORK}/token_price/${addresses.join(",")}`);
+    const response = await this.fetchJsonWithRetry<LiveTokenPriceResponse>(url);
+    const prices: Record<string, { usd: number }> = {};
+    for (const [addr, priceStr] of Object.entries(response.data.attributes.token_prices)) {
+      prices[addr] = { usd: Number(priceStr) };
+    }
+    return prices;
+  }
+
+  async getPoolInfo(poolAddress: string): Promise<any> {
+    const url = `${ONCHAIN_BASE}/networks/${SOLANA_NETWORK}/pools/${poolAddress}`;
     return this.fetchJsonWithRetry(url);
   }
 
@@ -425,7 +677,7 @@ export class CoinGeckoClient {
     }
   }
 
-  async getOHLCVUnified(poolAddress: string, timeframe: string = "1h"): Promise<OHLCVData[]> {
+  async getOHLCVUnified(poolAddress: string, timeframe: string = "day"): Promise<OHLCVData[]> {
     if (this.mode === "fixture") {
       return this.getOHLCVFixture(poolAddress, timeframe);
     }

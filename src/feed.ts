@@ -28,7 +28,7 @@ interface MemoDraft {
   pool_age_hours: number;
   mint_authority: string | null;
   freeze_authority: string | null;
-  top_10_holder_pct: number;
+  top_10_holder_pct: number | null;
   holder_count: number;
   category_peers: CategoryPeer[];
   security_flags: string[];
@@ -83,8 +83,8 @@ function formatNumber(num: number): string {
   return "$" + num.toLocaleString();
 }
 
-function formatPercent(pct: number): string {
-  return pct.toFixed(1) + "%";
+function formatPercent(pct: number | null): string {
+  return pct !== null ? pct.toFixed(1) + "%" : "Tidak diketahui";
 }
 
 export function escapeHtml(text: string): string {
