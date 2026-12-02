@@ -113,6 +113,47 @@ LLM_MODEL=deepseek-chat
 node --experimental-strip-types src/index.ts
 ```
 
+## Live Mode
+
+### How to run live
+
+1. Obtain a CoinGecko Analyst API key (via Tally application, key plan "Other", 500 req/min)
+2. Obtain an LLM endpoint (OpenAI-compatible, e.g., DeepSeek V4.1 Flash)
+3. Set environment variables:
+   ```bash
+   export COINGECKO_MODE=live
+   export COINGECKO_API_KEY=your_analyst_key
+   export LLM_BASE_URL=https://api.deepseek.com/v1
+   export LLM_API_KEY=your_llm_key
+   export LLM_MODEL=deepseek-v4.1-flash-free
+   ```
+4. Run the agent:
+   ```bash
+   node --experimental-strip-types src/index.ts
+   ```
+
+### What is already verified live
+
+- **New pools endpoint** (`/onchain/networks/solana/new_pools`): JSON:API response successfully mapped to internal `CoinGeckoPool` type using `mapLivePoolToInternal()`. Verified with real snapshot of 20 pools from 2026-12-02 (pump-fun, pumpswap DEXes). Incomplete pools are marked FAIL with clear reasons, no crash.
+- **Mode label**: Live mode correctly prints "Live (CoinGecko API + real LLM)" or "Live (CoinGecko API + stub LLM)" instead of "Fase 1 (fixtures + stub LLM)".
+- **Validation**: Live mode validation accepts stub LLM (warns only) so live CoinGecko can be tested without LLM key.
+- **Tests**: Live mapping tests (`test/live-mapping.test.ts`) use the real 20-pool snapshot labeled as LIVE DATA, not a fixture. All 6 test files pass (53 individual tests, verified 2 Des).
+
+### Live endpoint mapping status
+
+| Endpoint | Fixture shape | Live shape | Mapping status |
+|----------|---------------|------------|----------------|
+| `/new_pools` | Flat `base_token` object | JSON:API with `relationships.base_token.data.id` + `attributes` | Mapped in `mapLivePoolToInternal()` |
+| `/tokens/{address}/info` | Flat `data` object | JSON:API `data.attributes` (mint_authority and freeze_authority present) | NOT mapped yet, mapping pending |
+| `/tokens/{address}/top_holders` | Flat `data.holders` | JSON:API `data.attributes.holders` | NOT mapped yet, mapping pending |
+| `/pools/{address}/ohlcv/{timeframe}` | Flat `data[]` | JSON:API `data.attributes.ohlcv_list`, timeframe `day` (code default `1h` errors) | NOT mapped yet, mapping pending |
+| `/pools/{address}/trades` | Flat `data.trades` | JSON:API resource array in `data` | NOT mapped yet, mapping pending |
+| `/simple/token_price` | Flat object | JSON:API `data.attributes.token_prices` | NOT mapped yet, mapping pending |
+| `/coins/categories` | Flat `data[]` | Not yet verified live | Not yet verified live |
+| `/coins/top_gainers_losers` | Flat `data.gainers/losers` | Not yet verified live | Not yet verified live |
+
+Live run 2 Des (exit 0, 20 pools, 0 memos) proved the gap: every pool fails screening with "Mint authority not renounced" and "Holder data fetch failed" because the token_info and top_holders responses are read at the wrong level. The data exists in `attributes`, only the mapping is missing.
+
 ## CoinGecko API Usage
 
 This agent uses CoinGecko Pro API endpoints:
@@ -188,6 +229,7 @@ node --test test/wallet.test.ts
 node --test test/memo.test.ts
 node --test test/coingecko.test.ts
 node --test test/integration.test.ts
+node --test test/live-mapping.test.ts
 ```
 
 ## Fixtures

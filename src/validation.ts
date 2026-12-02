@@ -144,11 +144,12 @@ export function validateEnvForMode(mode: "fixture" | "live" | "scheduler" | "pub
       if (!process.env.COINGECKO_API_KEY || process.env.COINGECKO_API_KEY.trim() === "") {
         errors.push("COINGECKO_API_KEY is required for live mode");
       }
+      // LLM is optional for live mode - will use stub if not configured
       if (!process.env.LLM_BASE_URL || process.env.LLM_BASE_URL.trim() === "") {
-        errors.push("LLM_BASE_URL is required for live mode (real LLM)");
+        warnings.push("LLM_BASE_URL not set - will use stub LLM in live mode");
       }
       if (!process.env.LLM_API_KEY || process.env.LLM_API_KEY.trim() === "") {
-        errors.push("LLM_API_KEY is required for live mode (real LLM)");
+        warnings.push("LLM_API_KEY not set - will use stub LLM in live mode");
       }
       break;
       

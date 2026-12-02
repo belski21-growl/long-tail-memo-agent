@@ -38,6 +38,137 @@ export interface CoinGeckoClientConfig {
   maxRetries?: number;     // Max retry attempts for failed requests
 }
 
+// Live JSON:API response types (from GeckoTerminal /new_pools endpoint)
+interface LivePoolResponse {
+  data: LivePoolItem[];
+  meta?: {
+    page: number;
+    page_size: number;
+    total: number;
+  };
+}
+
+interface LivePoolItem {
+  id: string;
+  type: string;
+  attributes: LivePoolAttributes;
+  relationships: LivePoolRelationships;
+}
+
+interface LivePoolAttributes {
+  address: string;
+  name: string;                    // e.g., "GIGACAT / SOL"
+  pool_created_at: string;
+  reserve_in_usd: string;
+  volume_usd: {
+    m5: string;
+    m15: string;
+    m30: string;
+    h1: string;
+    h6: string;
+    h24: string;
+  };
+  // Other fields not used for mapping
+  [key: string]: any;
+}
+
+interface LivePoolRelationships {
+  base_token: {
+    data: {
+      id: string;   // e.g., "solana_GzJrc8fwCidHZvBirpU2ysrkARhFYAhH5hkAtG3ypump"
+      type: string;
+    };
+  };
+  quote_token: {
+    data: {
+      id: string;
+      type: string;
+    };
+  };
+  dex: {
+    data: {
+      id: string;   // e.g., "pump-fun"
+      type: string;
+    };
+  };
+}
+
+/**
+ * Maps a live JSON:API pool response to internal CoinGeckoPool type.
+ * A pool with incomplete data is marked as failed with a clear reason.
+ * Returns null if mapping fails (caller should skip and log reason).
+ */
+export function mapLivePoolToInternal(livePool: LivePoolItem): { pool: CoinGeckoPool; failReason?: string } | null {
+  const attrs = livePool.attributes;
+  const rels = livePool.relationships;
+
+  // Extract base token address from relationships.base_token.data.id
+  // Format: "solana_{address}" -> extract address part
+  const baseTokenId = rels?.base_token?.data?.id;
+  if (!baseTokenId || !baseTokenId.startsWith("solana_")) {
+    return { pool: null as any, failReason: "Missing or invalid base_token relationship" };
+  }
+  const baseTokenAddress = baseTokenId.slice(7); // Remove "solana_" prefix
+
+  // Extract symbol and name from pool name "SYMBOL / QUOTE"
+  // e.g., "GIGACAT / SOL" -> symbol: "GIGACAT", name: "GIGACAT"
+  const poolName = attrs?.name || "";
+  const nameParts = poolName.split(" / ");
+  const baseTokenSymbol = nameParts[0]?.trim() || "UNKNOWN";
+  const baseTokenName = baseTokenSymbol; // Name not separately provided, use symbol
+
+  // Extract quote token (assumed SOL for Solana pools)
+  const quoteTokenId = rels?.quote_token?.data?.id;
+  const quoteTokenAddress = quoteTokenId?.startsWith("solana_") ? quoteTokenId.slice(7) : "So11111111111111111111111111111111111111112";
+
+  // Parse numeric values
+  const reserveUsd = attrs?.reserve_in_usd ? Number(attrs.reserve_in_usd) : 0;
+  const volumeUsdH24 = attrs?.volume_usd?.h24 ? Number(attrs.volume_usd.h24) : 0;
+  const createdAt = attrs?.pool_created_at || new Date().toISOString();
+
+  // Extract dex
+  const dex = rels?.dex?.data?.id || "unknown";
+
+  // Validate required fields
+  if (!attrs?.address) {
+    return { pool: null as any, failReason: "Missing pool address in attributes" };
+  }
+  if (!attrs?.name) {
+    return { pool: null as any, failReason: "Missing pool name in attributes" };
+  }
+  if (!baseTokenAddress) {
+    return { pool: null as any, failReason: "Missing base token address" };
+  }
+  if (!attrs?.pool_created_at) {
+    return { pool: null as any, failReason: "Missing pool_created_at" };
+  }
+
+  // Construct internal CoinGeckoPool
+  const pool: CoinGeckoPool = {
+    address: attrs.address,
+    name: attrs.name,
+    base_token: {
+      address: baseTokenAddress,
+      name: baseTokenName,
+      symbol: baseTokenSymbol,
+      decimals: 9, // Default for SPL tokens; token info endpoint can override
+    },
+    quote_token: {
+      address: quoteTokenAddress,
+      name: "Wrapped SOL",
+      symbol: "SOL",
+      decimals: 9,
+    },
+    reserve_usd: reserveUsd,
+    volume_usd_h24: volumeUsdH24,
+    created_at: createdAt,
+    network: "solana",
+    dex: dex,
+  };
+
+  return { pool, failReason: undefined };
+}
+
 export class CoinGeckoClient {
   private apiKey: string | undefined;
   private mode: DataMode;
@@ -153,9 +284,9 @@ export class CoinGeckoClient {
   }
 
   async getOHLCVFixture(poolAddress: string, timeframe: string = "1h"): Promise<OHLCVData[]> {
-    console.log(`[FIXTURE] Loading OHLCV for ${poolAddress} ${timeframe}`);
-    const key = `${poolAddress}_${timeframe}`;
-    return ohlcvFixtures[key]?.data ?? [];
+    console.log(`[FIXTURE] Loading OHLCV for ${poolAddress} (${timeframe})`);
+    const fixture = ohlcvFixtures[`${poolAddress}_${timeframe}`];
+    return fixture?.data ?? [];
   }
 
   async getTradesFixture(poolAddress: string): Promise<PoolTrades | null> {
@@ -179,14 +310,35 @@ export class CoinGeckoClient {
     return tokenPriceFixture[address]?.usd ?? null;
   }
 
-  // ========== Live API methods (for Fase 2+) ==========
+  // ========== Live methods (call real API) ==========
 
   async getNewPools(params?: { page?: number; page_size?: number }): Promise<CoinGeckoPool[]> {
     const url = new URL(`${ONCHAIN_BASE}/networks/${SOLANA_NETWORK}/new_pools`);
     if (params?.page) url.searchParams.set("page", String(params.page));
     if (params?.page_size) url.searchParams.set("page_size", String(params.page_size));
-    const result = await this.fetchJsonWithRetry<{ data: CoinGeckoPool[] }>(url.toString());
-    return result.data;
+    
+    const result = await this.fetchJsonWithRetry<LivePoolResponse>(url.toString());
+    
+    const pools: CoinGeckoPool[] = [];
+    const failed: { id: string; reason: string }[] = [];
+    
+    for (const livePool of result.data) {
+      const mapped = mapLivePoolToInternal(livePool);
+      if (mapped && mapped.pool) {
+        pools.push(mapped.pool);
+      } else if (mapped?.failReason) {
+        failed.push({ id: livePool.id, reason: mapped.failReason });
+      }
+    }
+    
+    if (failed.length > 0) {
+      console.warn(`[CoinGecko] ${failed.length} pool(s) failed to map:`);
+      for (const f of failed) {
+        console.warn(`  - ${f.id}: ${f.reason}`);
+      }
+    }
+    
+    return pools;
   }
 
   async getTokenPrice(addresses: string[]): Promise<Record<string, { usd: number }>> {

@@ -26,6 +26,16 @@ const DEFAULT_CONFIG: AgentConfig = {
   outputDir: join(process.cwd(), "output"),
 };
 
+function getModeLabel(): string {
+  const mode = process.env.COINGECKO_MODE || "fixture";
+  const llmConfigured = !!(process.env.LLM_BASE_URL && process.env.LLM_API_KEY);
+  
+  if (mode === "live") {
+    return llmConfigured ? "Live (CoinGecko API + real LLM)" : "Live (CoinGecko API + stub LLM)";
+  }
+  return "Fase 1 (fixtures + stub LLM)";
+}
+
 async function ensureWallet(): Promise<string> {
   // Check if wallet exists in .env
   if (existsSync(WALLET_ENV_PATH)) {
@@ -53,14 +63,16 @@ async function ensureWallet(): Promise<string> {
 }
 
 export async function runAgent(config: AgentConfig = DEFAULT_CONFIG): Promise<MemoDraft[]> {
-  // Validate environment for fixture mode
-  validateEnvOrExit("fixture");
+  // Validate environment - use fixture mode validation for backwards compat
+  // (live mode validation is stricter and done by scheduler)
+  const validationMode = (process.env.COINGECKO_MODE === "live") ? "live" : "fixture";
+  validateEnvOrExit(validationMode);
 
   console.log("=== Memo Desk Agent Starting ===");
-  console.log("Mode: Fase 1 (fixtures + stub LLM)");
+  console.log(`Mode: ${getModeLabel()}`);
   console.log("");
 
-  // Initialize CoinGecko client (fixture mode for Fase 1)
+  // Initialize CoinGecko client
   const client = createCoinGeckoClient();
   console.log(`CoinGecko mode: ${process.env.COINGECKO_MODE || "fixture"}`);
   console.log("");
