@@ -77,11 +77,16 @@ node --experimental-strip-types src/feed.ts
 
 # Open in browser
 # http://localhost:3000
+# Live public feed: https://belski21-growl.github.io/long-tail-memo-agent/
 ```
 
-![Feed UI Screenshot](docs/feed-screenshot.png)
+![Live feed, top: Memo Desk header and Buffett memo](docs/feed-live-top.png)
 
-*Feed UI showing memos in Listings Desk style with token title, price, liquidity, security flags, source data links, signature, and agent wallet address.*
+*Live public feed (2 Dec 2026): Memo Desk header and the Buffett memo. Holder concentration shows "Tidak diketahui" when the CoinGecko API returns null percentages, never a fake 0.0%.*
+
+![Live feed, green cat memo source data](docs/feed-live-sources.png)
+
+*Live public feed (2 Dec 2026): the green cat memo's Source Data section. Every figure cites the CoinGecko endpoint it came from, including top_10_holder_pct: tidak diketahui.*
 
 ### Run Scheduler (Continuous)
 
