@@ -229,7 +229,7 @@ function serveStatic(req: IncomingMessage, res: ServerResponse): boolean {
   return true;
 }
 
-const HTML_TEMPLATE = `<!DOCTYPE html>
+export const HTML_TEMPLATE = `<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
