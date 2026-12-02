@@ -5,7 +5,7 @@
  */
 
 import { CoinGeckoClient } from "./coingecko.ts";
-import { CoinGeckoPool, TokenDetail, TopHolders, ScreeningResult } from "./types.ts";
+import type { CoinGeckoPool, TokenDetail, TopHolders, ScreeningResult } from "./types.ts";
 
 export interface ScreeningConfig {
   minLiquidityUsd: number;
@@ -24,6 +24,33 @@ export const DEFAULT_SCREENING_CONFIG: ScreeningConfig = {
   requireMintAuthorityRenounced: true,
   requireFreezeAuthorityRenounced: true,
 };
+
+function getEnvNumber(key: string, defaultValue: number): number {
+  const val = process.env[key];
+  if (val === undefined || val === "") return defaultValue;
+  const parsed = Number(val);
+  return isNaN(parsed) ? defaultValue : parsed;
+}
+
+function getEnvBool(key: string, defaultValue: boolean): boolean {
+  const val = process.env[key];
+  if (val === undefined || val === "") return defaultValue;
+  return val.toLowerCase() === "true";
+}
+
+export function loadScreeningConfigFromEnv(): ScreeningConfig {
+  return {
+    minLiquidityUsd: getEnvNumber("MIN_LIQUIDITY_USD", DEFAULT_SCREENING_CONFIG.minLiquidityUsd),
+    maxPoolAgeHours: getEnvNumber("MAX_POOL_AGE_HOURS", DEFAULT_SCREENING_CONFIG.maxPoolAgeHours),
+    minPoolAgeHours: getEnvNumber("MIN_POOL_AGE_HOURS", DEFAULT_SCREENING_CONFIG.minPoolAgeHours),
+    maxTop10HolderPct: getEnvNumber("MAX_TOP10_HOLDER_PCT", DEFAULT_SCREENING_CONFIG.maxTop10HolderPct),
+    requireMintAuthorityRenounced: getEnvBool("REQUIRE_MINT_AUTHORITY_RENOUNCED", DEFAULT_SCREENING_CONFIG.requireMintAuthorityRenounced),
+    requireFreezeAuthorityRenounced: getEnvBool("REQUIRE_FREEZE_AUTHORITY_RENOUNCED", DEFAULT_SCREENING_CONFIG.requireFreezeAuthorityRenounced),
+  };
+}
+
+// Re-export types for other modules
+export type { ScreeningResult };
 
 export async function screenPool(
   client: CoinGeckoClient,

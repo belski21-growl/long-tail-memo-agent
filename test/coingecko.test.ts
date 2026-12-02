@@ -5,8 +5,8 @@
 
 import { test } from "node:test";
 import assert from "assert";
-import { CoinGeckoClient } from "../src/coingecko.js";
-import { newPoolsFixture, tokenDetailFixtures, topHoldersFixtures } from "../src/fixtures/index.js";
+import { CoinGeckoClient } from "../src/coingecko.ts";
+import { newPoolsFixture, tokenDetailFixtures, topHoldersFixtures } from "../src/fixtures/index.ts";
 
 test("createCoinGeckoClient defaults to fixture mode", () => {
   const client = new CoinGeckoClient({ mode: "fixture" });

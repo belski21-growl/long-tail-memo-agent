@@ -5,8 +5,8 @@
 
 import { test } from "node:test";
 import assert from "assert";
-import { generateMemo, generateMemos } from "../src/memo.js";
-import { CoinGeckoClient } from "../src/coingecko.js";
+import { generateMemo, generateMemos } from "../src/memo.ts";
+import { CoinGeckoClient } from "../src/coingecko.ts";
 
 // Create a mock client that returns fixture data
 function createMockClient() {

@@ -5,8 +5,8 @@
 
 import { test } from "node:test";
 import assert from "assert";
-import { screenPool, getPassedPools, DEFAULT_SCREENING_CONFIG } from "../src/screening.js";
-import { CoinGeckoClient } from "../src/coingecko.js";
+import { screenPool, getPassedPools, DEFAULT_SCREENING_CONFIG } from "../src/screening.ts";
+import { CoinGeckoClient } from "../src/coingecko.ts";
 
 // Create a mock client that returns fixture data
 function createMockClient() {

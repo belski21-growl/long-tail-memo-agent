@@ -5,10 +5,10 @@
 
 import { test } from "node:test";
 import assert from "assert";
-import { createCoinGeckoClient } from "../src/coingecko.js";
-import { screenPools, getPassedPools, DEFAULT_SCREENING_CONFIG } from "../src/screening.js";
-import { generateMemos } from "../src/memo.js";
-import { generateSolanaKeypair, signMemo } from "../src/wallet.js";
+import { createCoinGeckoClient } from "../src/coingecko.ts";
+import { screenPools, getPassedPools, DEFAULT_SCREENING_CONFIG } from "../src/screening.ts";
+import { generateMemos } from "../src/memo.ts";
+import { generateSolanaKeypair, signMemo } from "../src/wallet.ts";
 
 // Config with higher holder concentration threshold for FIXT fixture (90%)
 const FIXTURE_CONFIG = {

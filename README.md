@@ -23,7 +23,12 @@ src/
 ├── fixtures/         # Recorded API responses (clearly labeled)
 ├── screening.ts      # Pool screening rules
 ├── memo.ts           # Memo generation with cited sources
-└── wallet.ts         # Solana keypair generation and signing
+├── wallet.ts         # Solana keypair generation and signing
+├── llm.ts            # Real LLM integration (OpenAI-compatible)
+├── publisher.ts      # X/Telegram publishing (stub)
+├── scheduler.ts      # Continuous polling loop
+├── validation.ts     # Env validation + error handling
+└── feed.ts           # Web feed UI server
 ```
 
 ## Quick Start
@@ -49,22 +54,61 @@ cp .env.example .env
 ### Run (Fase 1 - Fixtures)
 
 ```bash
+# Single run
+npm start
+# or
 node --experimental-strip-types src/index.ts
 ```
 
 This runs the full loop using recorded fixture data:
 1. Loads 4 fixture pools from `src/fixtures/new_pools.ts`
-2. Screens them (2 pass, 2 fail)
-3. Generates memos for passed pools
-4. Signs memos with agent wallet
+2. Screens them (1 passes with default config)
+3. Generates memo for passed pool
+4. Signs memo with agent wallet
 5. Saves output to `output/`
 
-### Run (Live Mode)
+### Run Feed UI
+
+```bash
+# Start web server
+npm run feed
+# or
+node --experimental-strip-types src/feed.ts
+
+# Open in browser
+# http://localhost:3000
+```
+
+![Feed UI Screenshot](docs/feed-screenshot.png)
+
+*Feed UI showing memos in Listings Desk style with token title, price, liquidity, security flags, source data links, signature, and agent wallet address.*
+
+### Run Scheduler (Continuous)
+
+```bash
+# Fixture mode (default)
+npm run scheduler
+# or
+node --experimental-strip-types src/scheduler.ts
+
+# Live mode (requires API keys)
+COINGECKO_MODE=live COINGECKO_API_KEY=xxx LLM_BASE_URL=xxx LLM_API_KEY=xxx node --experimental-strip-types src/scheduler.ts
+```
+
+Environment variables for scheduler:
+- `POLL_INTERVAL_MS` - Interval between runs (default: 300000 = 5 minutes)
+- `RUN_ONCE=true` - Run once and exit
+
+### Run with Live APIs
 
 ```bash
 # Set in .env:
 COINGECKO_MODE=live
-COINGECKO_API_KEY=your_key_here
+COINGECKO_API_KEY=your_analyst_key
+LLM_BASE_URL=https://api.deepseek.com/v1
+LLM_API_KEY=your_llm_key
+LLM_MODEL=deepseek-chat
+
 # Then run:
 node --experimental-strip-types src/index.ts
 ```
@@ -84,6 +128,8 @@ This agent uses CoinGecko Pro API endpoints:
 
 All data displayed includes "Data by CoinGecko API" attribution.
 
+Live mode includes rate limiting (default 1 req/sec) and automatic retry with exponential backoff for 429/5xx errors.
+
 ## Solana Integration
 
 - **Wallet**: Generates Ed25519 keypair using Node.js built-in `crypto`
@@ -98,7 +144,7 @@ All data displayed includes "Data by CoinGecko API" attribution.
 | Min Liquidity | $10,000 | Pool reserve in USD |
 | Max Pool Age | 720 hours (30 days) | Exclude stale pools |
 | Min Pool Age | 1 hour | Exclude brand new pools |
-| Max Top 10 Holder % | 80% | Prevent extreme concentration |
+| Max Top 10 Holder % | 95% | Prevent extreme concentration |
 | Mint Authority | Renounced | Must be null |
 | Freeze Authority | Renounced | Must be null |
 
@@ -114,16 +160,27 @@ Each memo contains:
 - Category peers for comparison
 - Security flags
 - **Cited data sources** for every figure (endpoint, timestamp)
-- LLM summary (stub in Fase 1)
+- LLM summary (real LLM or stub)
 - Agent wallet signature
 
 Missing data is explicitly marked "tidak diketahui" (Indonesian for "unknown").
+
+## Publishing (Stub)
+
+X and Telegram publishing modules are built as stubs in `src/publisher.ts`. 
+
+**NEVER posts anything until user picks a channel.**
+
+To enable:
+1. Set `PUBLISH_CHANNEL=x` or `telegram` in `.env`
+2. Configure required credentials (see `.env.example`)
+3. The agent will post memos after generation
 
 ## Testing
 
 ```bash
 # Run all tests
-node --test test/*.test.ts
+npm test
 
 # Run specific test file
 node --test test/screening.test.ts
@@ -133,21 +190,22 @@ node --test test/coingecko.test.ts
 node --test test/integration.test.ts
 ```
 
-## Output
-
-Memos saved to `output/`:
-- `memo_{SYMBOL}_{id}.json` - Individual memo drafts
-- `run_summary.json` - Run summary with counts
-
-## Development
-
-### Fixtures
+## Fixtures
 
 All fixture files in `src/fixtures/` are clearly labeled:
 - `// FIXTURE: Recorded CoinGecko ... response`
 - `// Label: FIXTURE - not live data`
 
 Never fabricate data. Claims without data are marked "tidak diketahui".
+
+## Security
+
+- **Never commit `.env`** - Contains wallet secret key
+- **`.env.example`** has dummy values only
+- **Fixtures only** in Fase 1 - No live API keys needed
+- **Read-only on-chain** - No transactions, no private key exposure beyond signing
+
+## Development
 
 ### Adding Live API Support
 
@@ -157,18 +215,17 @@ The `CoinGeckoClient` class supports both modes:
 
 Set `COINGECKO_MODE=live` and `COINGECKO_API_KEY` in `.env`.
 
-### LLM Integration (Fase 2)
+### LLM Integration
 
-Replace `callStubLLM` in `src/memo.ts` with real LLM call:
+Replace `callStubLLM` in `src/llm.ts` with real LLM call:
 - Set `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` in `.env`
 - Use OpenAI-compatible endpoint (DeepSeek V4.1 Flash recommended)
 
-## Security
+### Adding Publishing Channel
 
-- **Never commit `.env`** - Contains wallet secret key
-- **`.env.example`** has dummy values only
-- **Fixtures only** in Fase 1 - No live API keys needed
-- **Read-only on-chain** - No transactions, no private key exposure beyond signing
+Implement `publishMemo` in `src/publisher.ts`:
+- X: POST to `https://api.twitter.com/2/tweets`
+- Telegram: POST to `https://api.telegram.org/bot<token>/sendMessage`
 
 ## License
 
@@ -177,3 +234,10 @@ MIT
 ## Attribution
 
 Data by CoinGecko API. Built for Long Tail hackathon (CoinGecko x Superteam).
+
+## Reused Code Disclosure
+
+Per program rules, the following patterns were reused from previous work:
+- Listings Desk feed UI style (visual layout, metric cards, source citations)
+- IDRX verification-before-action pattern (validate env before live operations)
+- AgentProof signing pattern (deterministic memo signing with Ed25519)

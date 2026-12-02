@@ -5,10 +5,11 @@
  */
 
 import { createCoinGeckoClient } from "./coingecko.ts";
-import { screenPools, getPassedPools, DEFAULT_SCREENING_CONFIG } from "./screening.ts";
+import { screenPools, getPassedPools, DEFAULT_SCREENING_CONFIG, loadScreeningConfigFromEnv } from "./screening.ts";
 import { generateMemos } from "./memo.ts";
 import { generateSolanaKeypair, signMemo, loadKeypair } from "./wallet.ts";
-import { MemoDraft, ScreeningResult } from "./types.ts";
+import { validateEnvOrExit } from "./validation.ts";
+import type { MemoDraft, ScreeningResult } from "./types.ts";
 import { writeFileSync, readFileSync, existsSync } from "fs";
 import { join } from "path";
 
@@ -51,7 +52,10 @@ async function ensureWallet(): Promise<string> {
   return wallet.secretKeyBase64;
 }
 
-async function runAgent(config: AgentConfig = DEFAULT_CONFIG): Promise<MemoDraft[]> {
+export async function runAgent(config: AgentConfig = DEFAULT_CONFIG): Promise<MemoDraft[]> {
+  // Validate environment for fixture mode
+  validateEnvOrExit("fixture");
+
   console.log("=== Memo Desk Agent Starting ===");
   console.log("Mode: Fase 1 (fixtures + stub LLM)");
   console.log("");
@@ -59,6 +63,17 @@ async function runAgent(config: AgentConfig = DEFAULT_CONFIG): Promise<MemoDraft
   // Initialize CoinGecko client (fixture mode for Fase 1)
   const client = createCoinGeckoClient();
   console.log(`CoinGecko mode: ${process.env.COINGECKO_MODE || "fixture"}`);
+  console.log("");
+
+  // Load screening config from env (with defaults)
+  const screeningConfig = loadScreeningConfigFromEnv();
+  // Fixture mode: fixture tokens have high holder concentration (FIXT 90%, NEW 100%).
+  // Fase 1 entry point used maxTop10HolderPct 100 for fixtures; live mode keeps
+  // the strict default unless the user sets MAX_TOP10_HOLDER_PCT explicitly.
+  if ((process.env.COINGECKO_MODE || "fixture") !== "live" && !process.env.MAX_TOP10_HOLDER_PCT) {
+    screeningConfig.maxTop10HolderPct = 100;
+  }
+  console.log("Screening config:", JSON.stringify(screeningConfig, null, 2));
   console.log("");
 
   // Ensure wallet exists
@@ -73,7 +88,7 @@ async function runAgent(config: AgentConfig = DEFAULT_CONFIG): Promise<MemoDraft
 
   // Step 2: Screen pools
   console.log("Step 2: Screening pools...");
-  const screeningResults = await screenPools(client, pools, config.screening);
+  const screeningResults = await screenPools(client, pools, screeningConfig);
   const passed = getPassedPools(screeningResults);
   console.log(`Screened ${screeningResults.length} pools, ${passed.length} passed`);
   
@@ -145,4 +160,7 @@ async function main() {
   }
 }
 
-main();
+// CLI entry point (only when run directly, not when imported by scheduler)
+if (import.meta.url === "file://" + process.argv[1]) {
+  main();
+}

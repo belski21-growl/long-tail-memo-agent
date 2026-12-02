@@ -3,7 +3,7 @@
  * Fixtures are clearly labeled as such - never fabricate data
  */
 
-export interface CoinGeckoPool {
+export type CoinGeckoPool = {
   address: string;
   name: string;
   base_token: TokenInfo;
@@ -13,17 +13,17 @@ export interface CoinGeckoPool {
   created_at: string;
   network: string;
   dex: string;
-}
+};
 
-export interface TokenInfo {
+export type TokenInfo = {
   address: string;
   name: string;
   symbol: string;
   decimals: number;
   price_usd?: number;
-}
+};
 
-export interface TokenDetail {
+export type TokenDetail = {
   address: string;
   name: string;
   symbol: string;
@@ -37,34 +37,34 @@ export interface TokenDetail {
   freeze_authority?: string | null;
   total_supply?: string;
   circulating_supply?: string;
-}
+};
 
-export interface TopHolders {
+export type TopHolders = {
   address: string;
   holders: HolderInfo[];
-}
+};
 
-export interface HolderInfo {
+export type HolderInfo = {
   address: string;
   amount: string;
   percentage: number;
   rank: number;
-}
+};
 
-export interface OHLCVData {
+export type OHLCVData = {
   timestamp: number;
   open: number;
   high: number;
   low: number;
   close: number;
   volume: number;
-}
+};
 
-export interface PoolTrades {
+export type PoolTrades = {
   trades: Trade[];
-}
+};
 
-export interface Trade {
+export type Trade = {
   timestamp: string;
   tx_hash: string;
   side: 'buy' | 'sell';
@@ -72,9 +72,9 @@ export interface Trade {
   base_amount: string;
   quote_amount: string;
   price_usd: number;
-}
+};
 
-export interface MegaFilterParams {
+export type MegaFilterParams = {
   network: string;
   min_liquidity_usd?: number;
   max_liquidity_usd?: number;
@@ -86,9 +86,9 @@ export interface MegaFilterParams {
   token_addresses?: string[];
   page?: number;
   page_size?: number;
-}
+};
 
-export interface ScreeningResult {
+export type ScreeningResult = {
   pool: CoinGeckoPool;
   passed: boolean;
   reasons: string[];
@@ -98,9 +98,9 @@ export interface ScreeningResult {
   freeze_authority_renounced: boolean;
   holder_concentration_pct: number;
   top_10_holder_pct: number;
-}
+};
 
-export interface MemoDraft {
+export type MemoDraft = {
   id: string;
   pool_address: string;
   token_address: string;
@@ -121,9 +121,9 @@ export interface MemoDraft {
   data_sources: DataSource[];
   llm_summary: string;
   signature?: string;
-}
+};
 
-export interface CategoryPeer {
+export type CategoryPeer = {
   symbol: string;
   name: string;
   price_usd: number | null;
@@ -131,17 +131,17 @@ export interface CategoryPeer {
   volume_24h_usd: number | null;
   liquidity_usd: number | null;
   source: string;
-}
+};
 
-export interface DataSource {
+export type DataSource = {
   field: string;
   value: string | number | null;
   source: string;
   endpoint: string;
   timestamp: string;
-}
+};
 
-export interface AgentWallet {
+export type AgentWallet = {
   publicKey: string;
   secretKeyBase64: string;
-}
+};

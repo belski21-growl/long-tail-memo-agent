@@ -1,13 +1,14 @@
 /**
  * Memo Generator
  * Creates due-diligence memo drafts with cited data sources
- * Uses stub LLM for Fase 1 (replaceable with real LLM in Fase 2)
+ * Uses real LLM (OpenAI-compatible) with stub fallback
  * All claims without data are marked "tidak diketahui"
  */
 
 import { CoinGeckoClient } from "./coingecko.ts";
-import { ScreeningResult } from "./screening.ts";
-import {
+import type { ScreeningResult } from "./types.ts";
+import { callLLM } from "./llm.ts";
+import type {
   MemoDraft,
   CategoryPeer,
   DataSource,
@@ -175,14 +176,23 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
     sources.push({
       field: "mint_authority",
       value: "tidak diketahui",
-      source: "Token detail fetch failed",
+      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info (fixture)",
       endpoint: `/onchain/networks/solana/tokens/${pool.base_token.address}/info`,
       timestamp: now,
     });
+
     sources.push({
       field: "freeze_authority",
       value: "tidak diketahui",
-      source: "Token detail fetch failed",
+      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info (fixture)",
+      endpoint: `/onchain/networks/solana/tokens/${pool.base_token.address}/info`,
+      timestamp: now,
+    });
+
+    sources.push({
+      field: "total_supply",
+      value: "tidak diketahui",
+      source: "CoinGecko /onchain/networks/solana/tokens/{address}/info (fixture)",
       endpoint: `/onchain/networks/solana/tokens/${pool.base_token.address}/info`,
       timestamp: now,
     });
@@ -208,46 +218,38 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
     sources.push({
       field: "top_10_holder_pct",
       value: "tidak diketahui",
-      source: "Holder data fetch failed",
+      source: "CoinGecko /onchain/networks/solana/tokens/{address}/top_holders (fixture)",
       endpoint: `/onchain/networks/solana/tokens/${pool.base_token.address}/top_holders`,
       timestamp: now,
     });
   }
 
-  if (ctx.tokenPrice !== null) {
-    sources.push({
-      field: "price_usd",
-      value: ctx.tokenPrice,
-      source: "CoinGecko /onchain/simple/networks/solana/token_price (fixture)",
-      endpoint: `/onchain/simple/networks/solana/token_price/${pool.base_token.address}`,
-      timestamp: now,
-    });
-  } else {
-    sources.push({
-      field: "price_usd",
-      value: "tidak diketahui",
-      source: "Token price fetch failed",
-      endpoint: `/onchain/simple/networks/solana/token_price/${pool.base_token.address}`,
-      timestamp: now,
-    });
-  }
+  sources.push({
+    field: "price_usd",
+    value: ctx.tokenPrice ?? "tidak diketahui",
+    source: "CoinGecko /onchain/simple/networks/solana/token_price (fixture)",
+    endpoint: `/onchain/simple/networks/solana/token_price/${pool.base_token.address}`,
+    timestamp: now,
+  });
 
-  if (ctx.priceChange24h !== null) {
-    sources.push({
-      field: "price_change_24h",
-      value: ctx.priceChange24h.toFixed(1) + "%",
-      source: "Calculated from OHLCV (fixture)",
-      endpoint: `/onchain/networks/solana/pools/${pool.address}/ohlcv/1h`,
-      timestamp: now,
-    });
-  } else {
-    sources.push({
-      field: "price_change_24h",
-      value: "tidak diketahui",
-      source: "OHLCV data insufficient",
-      endpoint: `/onchain/networks/solana/pools/${pool.address}/ohlcv/1h`,
-      timestamp: now,
-    });
+  sources.push({
+    field: "price_change_24h",
+    value: ctx.priceChange24h !== null ? ctx.priceChange24h.toFixed(1) + "%" : "tidak diketahui",
+    source: "Calculated from OHLCV",
+    endpoint: `/onchain/networks/solana/pools/${pool.address}/ohlcv/1h`,
+    timestamp: now,
+  });
+
+  if (ctx.categoryPeers.length > 0) {
+    for (const peer of ctx.categoryPeers) {
+      sources.push({
+        field: `peer_${peer.symbol}_price`,
+        value: peer.price_usd ?? "tidak diketahui",
+        source: peer.source,
+        endpoint: "/coins/top_gainers_losers",
+        timestamp: now,
+      });
+    }
   }
 
   return sources;
@@ -255,20 +257,21 @@ function buildDataSources(ctx: MemoContext): DataSource[] {
 
 function buildSecurityFlags(ctx: MemoContext): string[] {
   const flags: string[] = [];
-  
-  if (ctx.tokenDetail) {
-    if (ctx.tokenDetail.mint_authority) {
-      flags.push("Mint authority ACTIVE (not renounced)");
-    } else {
-      flags.push("Mint authority renounced");
-    }
-    if (ctx.tokenDetail.freeze_authority) {
-      flags.push("Freeze authority ACTIVE (not renounced)");
-    } else {
-      flags.push("Freeze authority renounced");
-    }
+
+  if (!ctx.tokenDetail) {
+    flags.push("Token detail not available - authority status unknown");
   } else {
-    flags.push("Authority status: tidak diketahui");
+    if (ctx.tokenDetail.mint_authority) {
+      flags.push(`Mint authority ACTIVE: ${ctx.tokenDetail.mint_authority.slice(0, 8)}...`);
+    } else {
+      flags.push("Mint authority: renounced");
+    }
+
+    if (ctx.tokenDetail.freeze_authority) {
+      flags.push(`Freeze authority ACTIVE: ${ctx.tokenDetail.freeze_authority.slice(0, 8)}...`);
+    } else {
+      flags.push("Freeze authority: renounced");
+    }
   }
 
   if (ctx.screening.top_10_holder_pct > 50) {
@@ -286,76 +289,6 @@ function buildSecurityFlags(ctx: MemoContext): string[] {
   return flags;
 }
 
-/**
- * Stub LLM - replaces with real LLM in Fase 2
- * Generates a structured summary from the context
- */
-async function callStubLLM(ctx: MemoContext): Promise<string> {
-  const pool = ctx.pool;
-  const token = pool.base_token;
-  const screening = ctx.screening;
-  
-  let summary = `MEMO DRAFT (stub LLM) - ${token.symbol} (${token.name})\n\n`;
-  summary += `OVERVIEW\n`;
-  summary += `Pool ${pool.address.slice(0, 8)}... on ${pool.dex} with $${screening.liquidity_usd.toLocaleString()} liquidity. `;
-  summary += `Pool age: ${screening.pool_age_hours.toFixed(1)} hours.\n\n`;
-
-  summary += `PRICE & MARKET\n`;
-  if (ctx.tokenPrice !== null) {
-    summary += `Current price: $${ctx.tokenPrice.toFixed(6)}. `;
-  } else {
-    summary += `Current price: tidak diketahui. `;
-  }
-  if (ctx.priceChange24h !== null) {
-    summary += `24h change: ${ctx.priceChange24h >= 0 ? "+" : ""}${ctx.priceChange24h.toFixed(1)}%. `;
-  } else {
-    summary += `24h change: tidak diketahui. `;
-  }
-  summary += `24h volume: $${pool.volume_usd_h24.toLocaleString()}.\n\n`;
-
-  summary += `LIQUIDITY & TRADING\n`;
-  summary += `Liquidity: $${screening.liquidity_usd.toLocaleString()} (${screening.liquidity_usd >= 10000 ? "passes" : "below"} minimum threshold). `;
-  summary += `Recent trades: ${ctx.trades?.trades.length ?? 0} in last period.\n\n`;
-
-  summary += `SECURITY\n`;
-  if (ctx.tokenDetail) {
-    summary += `Mint authority: ${ctx.tokenDetail.mint_authority ? "ACTIVE - " + ctx.tokenDetail.mint_authority.slice(0, 8) + "..." : "renounced"}. `;
-    summary += `Freeze authority: ${ctx.tokenDetail.freeze_authority ? "ACTIVE - " + ctx.tokenDetail.freeze_authority.slice(0, 8) + "..." : "renounced"}. `;
-  } else {
-    summary += `Mint authority: tidak diketahui. Freeze authority: tidak diketahui. `;
-  }
-  summary += `Top 10 holders: ${screening.top_10_holder_pct.toFixed(1)}% of supply.\n\n`;
-
-  summary += `HOLDER DISTRIBUTION\n`;
-  if (ctx.topHolders) {
-    summary += `${ctx.topHolders.holders.length} holders tracked. `;
-    const topHolder = ctx.topHolders.holders[0];
-    if (topHolder) {
-      summary += `Largest holder: ${topHolder.percentage.toFixed(1)}% (${topHolder.address.slice(0, 8)}...). `;
-    }
-  } else {
-    summary += `Holder data: tidak diketahui. `;
-  }
-  summary += `\n`;
-
-  summary += `CATEGORY PEERS\n`;
-  if (ctx.categoryPeers.length > 0) {
-    for (const peer of ctx.categoryPeers.slice(0, 3)) {
-      summary += `- ${peer.symbol} (${peer.name}): $${peer.price_usd?.toFixed(6) ?? "tidak diketahui"}, vol $${peer.volume_24h_usd?.toLocaleString() ?? "tidak diketahui"}\n`;
-    }
-  } else {
-    summary += `Peer data: tidak diketahui\n`;
-  }
-
-  summary += `\n---\n`;
-  summary += `DISCLAIMER: This memo is generated by an automated agent using CoinGecko data (fixtures in Fase 1). `;
-  summary += `All figures are sourced from CoinGecko API endpoints as cited. `;
-  summary += `Claims without data are marked "tidak diketahui". `;
-  summary += `Not financial advice.`;
-
-  return summary;
-}
-
 export async function generateMemo(
   client: CoinGeckoClient,
   screeningResult: ScreeningResult
@@ -366,7 +299,7 @@ export async function generateMemo(
 
   const dataSources = buildDataSources(ctx);
   const securityFlags = buildSecurityFlags(ctx);
-  const llmSummary = await callStubLLM(ctx);
+  const llmSummary = await callLLM(ctx);
 
   const memo: MemoDraft = {
     id: randomUUID(),

@@ -5,7 +5,7 @@
  * NEVER commit the secret key - only public key is safe to share
  */
 
-import { AgentWallet } from "./types.ts";
+import type { AgentWallet } from "./types.ts";
 import { generateKeyPairSync, sign, verify, createPrivateKey, createPublicKey } from "crypto";
 
 const SOLANA_PUBLIC_KEY_LENGTH = 32;
@@ -78,6 +78,34 @@ export function getPublicKey(secretKeyBase64: string): string {
     throw new Error(`Invalid secret key length: ${secretKey.length}`);
   }
   return secretKey.slice(32).toString("base64");
+}
+
+const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+/**
+ * Encode raw bytes as base58 (Bitcoin alphabet, same as Solana addresses).
+ * Zero-dependency: BigInt conversion plus leading-zero handling.
+ */
+export function bytesToBase58(bytes: Buffer): string {
+  let n = BigInt("0x" + bytes.toString("hex"));
+  let out = "";
+  while (n > 0n) {
+    const rem = Number(n % 58n);
+    out = BASE58_ALPHABET[rem] + out;
+    n = n / 58n;
+  }
+  for (const b of bytes) {
+    if (b === 0) out = "1" + out;
+    else break;
+  }
+  return out || "1";
+}
+
+/**
+ * Convert a base64-encoded 32-byte public key to a Solana base58 address.
+ */
+export function publicKeyBase64ToBase58(publicKeyBase64: string): string {
+  return bytesToBase58(Buffer.from(publicKeyBase64, "base64"));
 }
 
 /**

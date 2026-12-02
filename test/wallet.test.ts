@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "assert";
-import { generateSolanaKeypair, loadKeypair, getPublicKey, signMessage, verifySignature, signMemo } from "../src/wallet.js";
+import { generateSolanaKeypair, loadKeypair, getPublicKey, signMessage, verifySignature, signMemo, publicKeyBase64ToBase58 } from "../src/wallet.ts";
 
 test("generateSolanaKeypair produces valid keypair", () => {
   const wallet = generateSolanaKeypair();
@@ -111,4 +111,18 @@ test("signMemo produces different signatures for different memos", () => {
   const sig2 = signMemo(memo2, wallet.secretKeyBase64);
   
   assert.notStrictEqual(sig1, sig2);
+});
+
+test("publicKeyBase64ToBase58 converts dev wallet key to known address", () => {
+  // Dev agent wallet public key (base64 storage form) must decode to the
+  // base58 Solana address recorded in the Fase 1 verification.
+  const base58 = publicKeyBase64ToBase58("wm3QF1pUDkasRRtlaFJ93jK32LoGRvDC1njljl+Ir6k=");
+  assert.strictEqual(base58, "E5yDKZEJqco7D7nnvFnuYG2Ve7cGdYvobv6U2JDyxfgc");
+});
+
+test("publicKeyBase64ToBase58 round-trips a generated keypair", () => {
+  const wallet = generateSolanaKeypair();
+  const base58 = publicKeyBase64ToBase58(wallet.publicKey);
+  // Solana addresses are 32-44 base58 chars, no 0/O/I/l
+  assert.match(base58, /^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
 });
