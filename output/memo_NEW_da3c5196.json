@@ -1,0 +1,140 @@
+{
+  "id": "da3c5196-ee49-4a95-838a-1c3a6d8c2c66",
+  "pool_address": "FixPool333333333333333333333333333333333333333",
+  "token_address": "NewPoolToken33333333333333333333333333333333333",
+  "token_symbol": "NEW",
+  "token_name": "New Pool Token",
+  "timestamp": "2026-12-02T00:56:10.611Z",
+  "price_usd": 0.0015,
+  "price_change_24h": 36.36363636363636,
+  "liquidity_usd": 150000,
+  "volume_24h_usd": 45000,
+  "pool_age_hours": 10.18626888888889,
+  "mint_authority": null,
+  "freeze_authority": null,
+  "top_10_holder_pct": 100,
+  "holder_count": 10,
+  "category_peers": [
+    {
+      "symbol": "FIXT",
+      "name": "Fixture Token",
+      "price_usd": 0.006,
+      "market_cap_usd": 4800000,
+      "volume_24h_usd": 12000,
+      "liquidity_usd": null,
+      "source": "CoinGecko /coins/top_gainers_losers (fixture)"
+    },
+    {
+      "symbol": "NEW",
+      "name": "New Pool Token",
+      "price_usd": 0.0015,
+      "market_cap_usd": 1350000,
+      "volume_24h_usd": 45000,
+      "liquidity_usd": null,
+      "source": "CoinGecko /coins/top_gainers_losers (fixture)"
+    },
+    {
+      "symbol": "OLD",
+      "name": "Old Pool Token",
+      "price_usd": 0.055,
+      "market_cap_usd": 52250000,
+      "volume_24h_usd": 200000,
+      "liquidity_usd": null,
+      "source": "CoinGecko /coins/top_gainers_losers (fixture)"
+    }
+  ],
+  "security_flags": [
+    "Mint authority renounced",
+    "Freeze authority renounced",
+    "High holder concentration: top 10 hold 100.0%",
+    "Very new pool: 10.2 hours old"
+  ],
+  "data_sources": [
+    {
+      "field": "pool_address",
+      "value": "FixPool333333333333333333333333333333333333333",
+      "source": "CoinGecko /onchain/networks/solana/new_pools (fixture)",
+      "endpoint": "/onchain/networks/solana/new_pools",
+      "timestamp": "2026-12-02T00:56:10.611Z"
+    },
+    {
+      "field": "token_address",
+      "value": "NewPoolToken33333333333333333333333333333333333",
+      "source": "CoinGecko /onchain/networks/solana/new_pools (fixture)",
+      "endpoint": "/onchain/networks/solana/new_pools",
+      "timestamp": "2026-12-02T00:56:10.611Z"
+    },
+    {
+      "field": "liquidity_usd",
+      "value": 150000,
+      "source": "CoinGecko /onchain/networks/solana/new_pools (fixture)",
+      "endpoint": "/onchain/networks/solana/new_pools",
+      "timestamp": "2026-12-02T00:56:10.611Z"
+    },
+    {
+      "field": "volume_24h_usd",
+      "value": 45000,
+      "source": "CoinGecko /onchain/networks/solana/new_pools (fixture)",
+      "endpoint": "/onchain/networks/solana/new_pools",
+      "timestamp": "2026-12-02T00:56:10.611Z"
+    },
+    {
+      "field": "pool_age_hours",
+      "value": "10.2",
+      "source": "Calculated from pool.created_at",
+      "endpoint": "/onchain/networks/solana/new_pools",
+      "timestamp": "2026-12-02T00:56:10.611Z"
+    },
+    {
+      "field": "mint_authority",
+      "value": "renounced",
+      "source": "CoinGecko /onchain/networks/solana/tokens/{address}/info (fixture)",
+      "endpoint": "/onchain/networks/solana/tokens/NewPoolToken33333333333333333333333333333333333/info",
+      "timestamp": "2026-12-02T00:56:10.611Z"
+    },
+    {
+      "field": "freeze_authority",
+      "value": "renounced",
+      "source": "CoinGecko /onchain/networks/solana/tokens/{address}/info (fixture)",
+      "endpoint": "/onchain/networks/solana/tokens/NewPoolToken33333333333333333333333333333333333/info",
+      "timestamp": "2026-12-02T00:56:10.611Z"
+    },
+    {
+      "field": "total_supply",
+      "value": "1000000000000000000",
+      "source": "CoinGecko /onchain/networks/solana/tokens/{address}/info (fixture)",
+      "endpoint": "/onchain/networks/solana/tokens/NewPoolToken33333333333333333333333333333333333/info",
+      "timestamp": "2026-12-02T00:56:10.611Z"
+    },
+    {
+      "field": "top_10_holder_pct",
+      "value": "100.0%",
+      "source": "CoinGecko /onchain/networks/solana/tokens/{address}/top_holders (fixture)",
+      "endpoint": "/onchain/networks/solana/tokens/NewPoolToken33333333333333333333333333333333333/top_holders",
+      "timestamp": "2026-12-02T00:56:10.611Z"
+    },
+    {
+      "field": "holder_count",
+      "value": 10,
+      "source": "CoinGecko /onchain/networks/solana/tokens/{address}/top_holders (fixture)",
+      "endpoint": "/onchain/networks/solana/tokens/NewPoolToken33333333333333333333333333333333333/top_holders",
+      "timestamp": "2026-12-02T00:56:10.611Z"
+    },
+    {
+      "field": "price_usd",
+      "value": 0.0015,
+      "source": "CoinGecko /onchain/simple/networks/solana/token_price (fixture)",
+      "endpoint": "/onchain/simple/networks/solana/token_price/NewPoolToken33333333333333333333333333333333333",
+      "timestamp": "2026-12-02T00:56:10.611Z"
+    },
+    {
+      "field": "price_change_24h",
+      "value": "36.4%",
+      "source": "Calculated from OHLCV (fixture)",
+      "endpoint": "/onchain/networks/solana/pools/FixPool333333333333333333333333333333333333333/ohlcv/1h",
+      "timestamp": "2026-12-02T00:56:10.611Z"
+    }
+  ],
+  "llm_summary": "MEMO DRAFT (stub LLM) - NEW (New Pool Token)\n\nOVERVIEW\nPool FixPool3... on raydium with $150,000 liquidity. Pool age: 10.2 hours.\n\nPRICE & MARKET\nCurrent price: $0.001500. 24h change: +36.4%. 24h volume: $45,000.\n\nLIQUIDITY & TRADING\nLiquidity: $150,000 (passes minimum threshold). Recent trades: 3 in last period.\n\nSECURITY\nMint authority: renounced. Freeze authority: renounced. Top 10 holders: 100.0% of supply.\n\nHOLDER DISTRIBUTION\n10 holders tracked. Largest holder: 33.3% (Creator1...). \nCATEGORY PEERS\n- FIXT (Fixture Token): $0.006000, vol $12,000\n- NEW (New Pool Token): $0.001500, vol $45,000\n- OLD (Old Pool Token): $0.055000, vol $200,000\n\n---\nDISCLAIMER: This memo is generated by an automated agent using CoinGecko data (fixtures in Fase 1). All figures are sourced from CoinGecko API endpoints as cited. Claims without data are marked \"tidak diketahui\". Not financial advice.",
+  "signature": "S1fr0GAblMCuTcgG9LLz6FOHP6PUGgkTvRe/8tCEk1CaqOveWIV3nVz/rTcM2bwTWesTlrkSg4tjDd5M+XvyDQ=="
+}
